@@ -7,7 +7,31 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  <nav><strong>Bütçe Takip</strong></nav>
-  <main>{% block icerik %}{% endblock %}</main>
+  <nav>
+    <a class="marka" href="{{ url_for('ana_sayfa') }}">Bütçe Takip</a>
+    <div class="menu">
+      {% if g.kullanici %}
+        {% if g.kullanici.rol == 'admin' %}
+          <a href="{{ url_for('admin.kullanici_listesi') }}">Kullanıcılar</a>
+        {% endif %}
+        <a href="{{ url_for('auth.profil') }}">{{ g.kullanici.kullanici_adi }}</a>
+        <form method="post" action="{{ url_for('auth.cikis') }}" class="satir-ici">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="link-dugme">Çıkış</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('auth.giris') }}">Giriş</a>
+        <a href="{{ url_for('auth.kayit') }}">Kayıt ol</a>
+      {% endif %}
+    </div>
+  </nav>
+  <main>
+    {% with mesajlar = get_flashed_messages(with_categories=true) %}
+      {% for kategori, mesaj in mesajlar %}
+        <div class="mesaj {{ kategori }}">{{ mesaj }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block icerik %}{% endblock %}
+  </main>
 </body>
 </html>

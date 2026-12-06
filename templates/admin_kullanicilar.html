@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block baslik %}Kullanıcılar{% endblock %}
+{% block icerik %}
+<h1>Kullanıcı yönetimi</h1>
+<div class="tablo-kap">
+<table>
+  <tr><th>ID</th><th>Kullanıcı adı</th><th>E-posta</th><th>Rol</th><th>Kayıt</th><th></th></tr>
+  {% for k in kullanicilar %}
+  <tr>
+    <td>{{ k.id }}</td>
+    <td>{{ k.kullanici_adi }}</td>
+    <td>{{ k.e_posta }}</td>
+    <td>{{ k.rol }}</td>
+    <td>{{ k.olusturma_tarihi }}</td>
+    <td>
+      {% if k.id != g.kullanici.id %}
+      <form method="post" action="{{ url_for('admin.kullanici_sil', kullanici_id=k.id) }}"
+            onsubmit="return confirm('Bu kullanıcı silinsin mi?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="link-dugme kirmizi">Sil</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

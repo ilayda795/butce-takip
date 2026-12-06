@@ -1,5 +1,13 @@
 {% extends "base.html" %}
 {% block icerik %}
-<h1>Hoş geldin</h1>
-<p>Bugün: {{ bugun }}</p>
+{% if g.kullanici %}
+  <h1>Hoş geldin, {{ g.kullanici.kullanici_adi }}</h1>
+  <p>Bugün: {{ bugun }}</p>
+  <p>Gelir ve gider ekranları Hafta 3'te eklenecek.</p>
+{% else %}
+  <h1>Bütçe Takip</h1>
+  <p>Gelir ve giderlerini takip etmek için giriş yap ya da hesap oluştur.</p>
+  <p><a class="dugme" href="{{ url_for('auth.giris') }}">Giriş</a>
+     <a class="dugme ikincil" href="{{ url_for('auth.kayit') }}">Kayıt ol</a></p>
+{% endif %}
 {% endblock %}

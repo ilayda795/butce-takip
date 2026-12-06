@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block baslik %}Giriş{% endblock %}
+{% block icerik %}
+<div class="kutu">
+  <h1>Giriş yap</h1>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Kullanıcı adı veya e-posta
+      <input name="kimlik" value="{{ form.get('kimlik', '') }}" required>
+    </label>
+    <label>Şifre
+      <input type="password" name="sifre" required>
+    </label>
+    <button type="submit" class="dugme">Giriş</button>
+  </form>
+  <p>Hesabın yok mu? <a href="{{ url_for('auth.kayit') }}">Kayıt ol</a></p>
+</div>
+{% endblock %}

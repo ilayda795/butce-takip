@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block baslik %}Profil{% endblock %}
+{% block icerik %}
+<h1>Profil</h1>
+<p class="soluk">Hesap oluşturma: {{ g.kullanici.olusturma_tarihi }} · Rol: {{ g.kullanici.rol }}</p>
+
+<div class="kutu">
+  <h2>Bilgilerim</h2>
+  <form method="post" action="{{ url_for('auth.profil_guncelle') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Kullanıcı adı
+      <input name="kullanici_adi" value="{{ g.kullanici.kullanici_adi }}" required>
+    </label>
+    <label>E-posta
+      <input type="email" name="e_posta" value="{{ g.kullanici.e_posta }}" required>
+    </label>
+    <button type="submit" class="dugme">Kaydet</button>
+  </form>
+</div>
+
+<div class="kutu">
+  <h2>Şifre değiştir</h2>
+  <form method="post" action="{{ url_for('auth.sifre_degistir') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Mevcut şifre <input type="password" name="eski" required></label>
+    <label>Yeni şifre <input type="password" name="yeni" required minlength="8"></label>
+    <label>Yeni şifre tekrar <input type="password" name="yeni2" required minlength="8"></label>
+    <button type="submit" class="dugme">Şifreyi değiştir</button>
+  </form>
+</div>
+
+<div class="kutu tehlike">
+  <h2>Hesabı sil</h2>
+  <p>Bu işlem geri alınamaz. Tüm işlemlerin, kategorilerin ve hedeflerin silinir.</p>
+  <form method="post" action="{{ url_for('auth.hesap_sil') }}"
+        onsubmit="return confirm('Hesabını silmek istediğine emin misin?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Onay için şifren <input type="password" name="sifre" required></label>
+    <button type="submit" class="dugme tehlike-dugme">Hesabımı sil</button>
+  </form>
+</div>
+{% endblock %}
