@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block baslik %}Hedefler{% endblock %}
+{% block icerik %}
+<h1>Tasarruf hedefleri</h1>
+
+<div class="kutu genis">
+  <h2>Yeni hedef</h2>
+  <form method="post" action="{{ url_for('hedefler.ekle') }}" class="yan-yana">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Hedef adı <input name="ad" maxlength="50" required placeholder="örn. Tatil"></label>
+    <label>Hedef tutar <input name="hedef_tutar" inputmode="decimal" required placeholder="örn. 20000"></label>
+    <label>Bitiş tarihi (isteğe bağlı) <input type="date" name="bitis_tarihi"></label>
+    <button type="submit" class="dugme">Ekle</button>
+  </form>
+</div>
+
+{% for h in hedefler %}
+<div class="kutu genis">
+  <h2>{{ h.ad }}{% if h.tamam %} <span class="gelir">(tamamlandı)</span>{% endif %}</h2>
+  <p>{{ h.biriken_tutar|tl }} / {{ h.hedef_tutar|tl }}
+     {% if not h.tamam %}· Kalan: {{ h.kalan|tl }}{% endif %}
+     {% if h.bitis_tarihi %}· Bitiş: {{ h.bitis_tarihi }}{% endif %}</p>
+  <div class="ilerleme"><span class="normal" style="width: {{ h.yuzde }}%"></span></div>
+  <small>%{{ "%.0f"|format(h.yuzde) }}</small>
+  <div class="yan-yana ust-bosluk">
+    <form method="post" action="{{ url_for('hedefler.para', hedef_id=h.id) }}" class="satir-ici">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input name="tutar" inputmode="decimal" placeholder="Biriken ekle" class="kucuk" required>
+      <button type="submit" class="dugme kucuk-dugme">Ekle</button>
+    </form>
+    <form method="post" action="{{ url_for('hedefler.sil', hedef_id=h.id) }}" class="satir-ici"
+          onsubmit="return confirm('Hedef silinsin mi?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="link-dugme kirmizi">Hedefi sil</button>
+    </form>
+  </div>
+</div>
+{% else %}
+<p class="soluk">Henüz hedef yok.</p>
+{% endfor %}
+{% endblock %}

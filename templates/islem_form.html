@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block baslik %}{{ baslik }}{% endblock %}
+{% block icerik %}
+<div class="kutu">
+  <h1>{{ baslik }}</h1>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Tür
+      <select name="tur">
+        <option value="gider" {% if form.get('tur') == 'gider' %}selected{% endif %}>Gider</option>
+        <option value="gelir" {% if form.get('tur') == 'gelir' %}selected{% endif %}>Gelir</option>
+      </select>
+    </label>
+    <label>Tutar (örn. 250 ya da 250,50)
+      <input name="tutar" inputmode="decimal" value="{{ form.get('tutar', '') }}" required>
+    </label>
+    <label>Kategori
+      <select name="kategori_id">
+        <option value="">Kategorisiz</option>
+        {% for k in kategoriler %}
+        <option value="{{ k.id }}" {% if form.get('kategori_id')|string == k.id|string %}selected{% endif %}>{{ k.ad }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Tarih
+      <input type="date" name="tarih" value="{{ form.get('tarih', '') }}" required>
+    </label>
+    <label>Açıklama (isteğe bağlı)
+      <input name="aciklama" maxlength="200" value="{{ form.get('aciklama', '') or '' }}">
+    </label>
+    <button type="submit" class="dugme">Kaydet</button>
+    <a href="{{ url_for('islemler.liste') }}">Vazgeç</a>
+  </form>
+</div>
+{% endblock %}

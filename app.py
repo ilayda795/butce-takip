@@ -4,9 +4,22 @@ from flask import Flask, g, render_template, session
 
 import config
 from database import veritabani_olustur
-from routes import admin, auth, hedefler, islemler, taksitler
-from security import csrf_kontrol, csrf_token
+from routes import admin, auth, hedefler, islemler, kategoriler, taksitler
+from security import csrf_kontrol, csrf_token, db_yolu
+from services import hedefler as hedef_servisi
+from services.hesaplar import ay_karsilastirma, limit_kontrol, saglik_skoru
 from services.kullanicilar import kullanici_getir
+
+AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+         "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+
+
+def tl(deger):
+    """1234.5 -> 1.234,50 ₺"""
+    if deger is None:
+        return "-"
+    metin = f"{deger:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return metin + " ₺"
 
 
 def uygulama_olustur(db_path=None):
@@ -16,25 +29,39 @@ def uygulama_olustur(db_path=None):
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
     veritabani_olustur(app.config["DB_PATH"])
 
-    for modul in (auth, admin, islemler, hedefler, taksitler):
+    for modul in (auth, admin, islemler, kategoriler, hedefler, taksitler):
         app.register_blueprint(modul.bp)
 
     app.jinja_env.globals["csrf_token"] = csrf_token
+    app.jinja_env.globals["AYLAR"] = AYLAR
+    app.jinja_env.filters["tl"] = tl
 
     @app.before_request
     def istek_basi():
-        csrf_token()   # oturumda token olsun
-        csrf_kontrol()  # POST ise doğrula
+        csrf_token()
+        csrf_kontrol()
         g.kullanici = None
         kid = session.get("kullanici_id")
         if kid:
             g.kullanici = kullanici_getir(kid, app.config["DB_PATH"])
-            if g.kullanici is None:  # kullanıcı silinmişse oturumu kapat
+            if g.kullanici is None:
                 session.pop("kullanici_id", None)
 
     @app.route("/")
     def ana_sayfa():
-        return render_template("index.html", bugun=date.today())
+        if not g.kullanici:
+            return render_template("index.html")
+        bugun = date.today()
+        kid = g.kullanici["id"]
+        karsilastirma = ay_karsilastirma(kid, bugun.year, bugun.month, db_yolu())
+        return render_template(
+            "index.html",
+            yil=bugun.year, ay=bugun.month,
+            k=karsilastirma,
+            skor=saglik_skoru(karsilastirma["bu"]["gelir"], karsilastirma["bu"]["gider"]),
+            uyarilar=limit_kontrol(kid, bugun.year, bugun.month, db_yolu()),
+            hedefler=hedef_servisi.listele(kid, db_yolu())[:3],
+        )
 
     @app.errorhandler(400)
     def hata_400(e):

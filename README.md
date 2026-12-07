@@ -15,3 +15,10 @@ Flask + SQLite ile kullanıcı girişli gelir-gider takip uygulaması.
 - CSRF koruması: `security.py` içinde, her POST formunda gizli token
 - İlk kayıt olan kullanıcı `admin` olur; `/admin/kullanicilar` sayfasından kullanıcıları yönetir
 - Yeni kullanıcıya varsayılan kategoriler eklenir
+
+## Hafta 3: Gelir/gider ve bütçe
+- İşlem ekle, düzenle, sil, aylık listele (`/islemler`)
+- Kategoriler ve aylık limit: %80 sarı, %100 kırmızı uyarı (`/kategoriler`)
+- Ana sayfada aylık özet, geçen ayla karşılaştırma, finansal sağlık skoru
+- Tasarruf hedefleri ve ilerleme çubuğu (`/hedefler`)
+- Hesaplamalar `services/hesaplar.py` içinde (Hafta 5'te agent bunları kullanacak)

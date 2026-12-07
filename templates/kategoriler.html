@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block baslik %}Kategoriler{% endblock %}
+{% block icerik %}
+<h1>Kategoriler</h1>
+<p class="soluk">{{ AYLAR[ay - 1] }} {{ yil }} harcamaları. Limit %80'e gelince sarı, aşınca kırmızı olur.</p>
+
+<div class="kutu genis">
+  <h2>Yeni kategori</h2>
+  <form method="post" action="{{ url_for('kategoriler.ekle') }}" class="yan-yana">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Ad <input name="ad" maxlength="30" required></label>
+    <label>Aylık limit (isteğe bağlı) <input name="limit" inputmode="decimal" placeholder="örn. 5000"></label>
+    <button type="submit" class="dugme">Ekle</button>
+  </form>
+</div>
+
+<div class="tablo-kap">
+<table>
+  <tr><th>Kategori</th><th class="sag">Harcama</th><th class="sag">Limit</th><th>Durum</th><th>Limiti değiştir</th><th></th></tr>
+  {% for k in kategoriler %}
+  <tr>
+    <td>{{ k.ad }}</td>
+    <td class="sag">{{ k.harcama|tl }}</td>
+    <td class="sag">{{ k.aylik_limit|tl }}</td>
+    <td class="durum-hucre">
+      {% if k.aylik_limit %}
+        <div class="ilerleme"><span class="{{ k.durum }}" style="width: {{ [k.yuzde, 100]|min }}%"></span></div>
+        <small>%{{ "%.0f"|format(k.yuzde) }}
+          {% if k.durum == 'asildi' %}Limit aşıldı{% elif k.durum == 'uyari' %}Limite yaklaştın{% endif %}</small>
+      {% else %}<small class="soluk">Limit yok</small>{% endif %}
+    </td>
+    <td>
+      <form method="post" action="{{ url_for('kategoriler.limit', kategori_id=k.id) }}" class="satir-ici">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input name="limit" inputmode="decimal" placeholder="boş = kaldır" class="kucuk">
+        <button type="submit" class="dugme kucuk-dugme">Kaydet</button>
+      </form>
+    </td>
+    <td>
+      <form method="post" action="{{ url_for('kategoriler.sil', kategori_id=k.id) }}" class="satir-ici"
+            onsubmit="return confirm('Kategori silinsin mi? İşlemlerin kalır.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="link-dugme kirmizi">Sil</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

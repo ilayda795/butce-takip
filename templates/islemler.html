@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block baslik %}İşlemler{% endblock %}
+{% block icerik %}
+<h1>İşlemler</h1>
+<div class="ay-gezgin">
+  <a href="{{ url_for('islemler.liste', ay=onceki) }}">&laquo; Önceki</a>
+  <strong>{{ AYLAR[ay - 1] }} {{ yil }}</strong>
+  <a href="{{ url_for('islemler.liste', ay=sonraki) }}">Sonraki &raquo;</a>
+</div>
+
+<div class="kartlar">
+  <div class="kart"><span class="etiket">Gelir</span><span class="deger gelir">{{ ozet.gelir|tl }}</span></div>
+  <div class="kart"><span class="etiket">Gider</span><span class="deger gider">{{ ozet.gider|tl }}</span></div>
+  <div class="kart"><span class="etiket">Kalan</span><span class="deger">{{ ozet.kalan|tl }}</span></div>
+</div>
+
+<p><a class="dugme" href="{{ url_for('islemler.yeni') }}">+ Yeni işlem</a></p>
+
+{% if islemler %}
+<div class="tablo-kap">
+<table>
+  <tr><th>Tarih</th><th>Tür</th><th>Kategori</th><th>Açıklama</th><th class="sag">Tutar</th><th></th></tr>
+  {% for i in islemler %}
+  <tr>
+    <td>{{ i.tarih }}</td>
+    <td>{{ 'Gelir' if i.tur == 'gelir' else 'Gider' }}</td>
+    <td>{{ i.kategori or '-' }}</td>
+    <td>{{ i.aciklama or '' }}</td>
+    <td class="sag {{ i.tur }}">{{ '+' if i.tur == 'gelir' else '-' }}{{ i.tutar|tl }}</td>
+    <td class="islem">
+      <a href="{{ url_for('islemler.duzenle', islem_id=i.id) }}">Düzenle</a>
+      <form method="post" action="{{ url_for('islemler.sil', islem_id=i.id) }}" class="satir-ici"
+            onsubmit="return confirm('Bu işlem silinsin mi?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="link-dugme kirmizi">Sil</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% else %}
+<p class="soluk">Bu ay hiç işlem yok.</p>
+{% endif %}
+{% endblock %}

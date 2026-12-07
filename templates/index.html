@@ -2,8 +2,63 @@
 {% block icerik %}
 {% if g.kullanici %}
   <h1>Hoş geldin, {{ g.kullanici.kullanici_adi }}</h1>
-  <p>Bugün: {{ bugun }}</p>
-  <p>Gelir ve gider ekranları Hafta 3'te eklenecek.</p>
+  <p class="soluk">{{ AYLAR[ay - 1] }} {{ yil }} özeti</p>
+
+  <div class="kartlar">
+    <div class="kart"><span class="etiket">Gelir</span><span class="deger gelir">{{ k.bu.gelir|tl }}</span></div>
+    <div class="kart"><span class="etiket">Gider</span><span class="deger gider">{{ k.bu.gider|tl }}</span></div>
+    <div class="kart"><span class="etiket">Kalan</span><span class="deger">{{ k.bu.kalan|tl }}</span></div>
+  </div>
+  <p><a class="dugme" href="{{ url_for('islemler.yeni') }}">+ Yeni işlem</a></p>
+
+  <div class="kutu genis">
+    <h2>Geçen ayla karşılaştırma</h2>
+    <p>Geçen ay gider: {{ k.once.gider|tl }}. Bu ay: {{ k.bu.gider|tl }}.</p>
+    {% if k.gider_yuzde is none %}
+      <p class="soluk">Geçen ay gider kaydı yok, karşılaştırma yapılamıyor.</p>
+    {% elif k.gider_fark > 0 %}
+      <p class="gider">Giderin %{{ "%.0f"|format(k.gider_yuzde) }} arttı ({{ k.gider_fark|tl }} fazla).</p>
+    {% elif k.gider_fark < 0 %}
+      <p class="gelir">Giderin %{{ "%.0f"|format(k.gider_yuzde|abs) }} azaldı ({{ (k.gider_fark|abs)|tl }} az).</p>
+    {% else %}
+      <p>Giderin geçen ayla aynı.</p>
+    {% endif %}
+  </div>
+
+  <div class="kutu genis">
+    <h2>Finansal sağlık skoru</h2>
+    {% if skor.skor is none %}
+      <p class="soluk">{{ skor.yorum }}</p>
+    {% else %}
+      <p class="buyuk">{{ skor.skor }} / 100</p>
+      <div class="ilerleme"><span class="{{ 'normal' if skor.skor >= 50 else ('uyari' if skor.skor >= 25 else 'asildi') }}" style="width: {{ skor.skor }}%"></span></div>
+      <p>{{ skor.yorum }} (Tasarruf oranı: %{{ "%.0f"|format(skor.oran) }})</p>
+    {% endif %}
+  </div>
+
+  <div class="kutu genis">
+    <h2>Limit uyarıları</h2>
+    {% if uyarilar %}
+      {% for u in uyarilar %}
+        <p class="mesaj {{ 'hata' if u.durum == 'asildi' else 'uyari' }}">
+          {{ u.ad }}: {{ u.harcama|tl }} / {{ u.aylik_limit|tl }} (%{{ "%.0f"|format(u.yuzde) }})
+          {% if u.durum == 'asildi' %} Limit aşıldı!{% else %} Limite yaklaştın.{% endif %}
+        </p>
+      {% endfor %}
+    {% else %}
+      <p class="soluk">Uyarı yok.</p>
+    {% endif %}
+  </div>
+
+  <div class="kutu genis">
+    <h2>Hedeflerim</h2>
+    {% for h in hedefler %}
+      <p>{{ h.ad }}: {{ h.biriken_tutar|tl }} / {{ h.hedef_tutar|tl }}</p>
+      <div class="ilerleme"><span class="normal" style="width: {{ h.yuzde }}%"></span></div>
+    {% else %}
+      <p class="soluk">Henüz hedef yok. <a href="{{ url_for('hedefler.liste') }}">Hedef ekle</a></p>
+    {% endfor %}
+  </div>
 {% else %}
   <h1>Bütçe Takip</h1>
   <p>Gelir ve giderlerini takip etmek için giriş yap ya da hesap oluştur.</p>
