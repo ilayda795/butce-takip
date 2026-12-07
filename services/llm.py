@@ -20,11 +20,17 @@ def istemci_getir():
         raise LLMHatasi(
             "Yapay zekâ anahtarı yok. .env dosyasına GEMINI_API_KEY=... satırını ekle ve uygulamayı yeniden başlat."
         )
+    uzantilar = current_app.extensions.setdefault("gemini_istemci", {})
+    istemci = uzantilar.get(config.GEMINI_API_KEY)
+    if istemci is not None:
+        return istemci
     try:
-        return genai.Client(
+        istemci = genai.Client(
             api_key=config.GEMINI_API_KEY,
             http_options=types.HttpOptions(timeout=45_000),
         )
+        uzantilar[config.GEMINI_API_KEY] = istemci
+        return istemci
     except Exception as e:
         raise LLMHatasi(f"Gemini istemcisi başlatılamadı: {e}")
 
@@ -60,7 +66,8 @@ def json_ayikla(metin):
 
 
 def tek_istek(sistem, kullanici_metni, max_tokens=600):
-    yanit = istemci_getir().models.generate_content(
+    istemci = istemci_getir()
+    yanit = istemci.models.generate_content(
         model=model_adi(),
         contents=kullanici_metni,
         config=types.GenerateContentConfig(
