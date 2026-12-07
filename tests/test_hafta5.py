@@ -16,20 +16,26 @@ from services.tavsiye import tavsiye_al
 
 # ---------- yardımcılar ----------
 def metin(t):
-    return NS(stop_reason="end_turn", content=[NS(type="text", text=t)])
+    return NS(text=t, function_calls=[], candidates=[NS(content=NS(role="model", parts=[NS(text=t)]))])
 
 
 def arac(ad, girdi, kimlik="t1"):
-    return NS(stop_reason="tool_use", content=[NS(type="text", text="bakıyorum"), NS(type="tool_use", id=kimlik, name=ad, input=girdi)])
+    fc = NS(id=kimlik, name=ad, args=girdi)
+    return NS(
+        text="",
+        function_calls=[fc],
+        candidates=[NS(content=NS(role="model", parts=[NS(function_call=fc)]))],
+    )
 
 
 class Sahte:
-    """Gerçek API yerine geçen sahte istemci: hazır cevapları sırayla verir, aldığı istekleri kaydeder."""
+    """Gerçek Gemini API yerine geçen sahte istemci: hazır cevapları sırayla verir, aldığı istekleri kaydeder."""
     def __init__(self, *yanitlar):
-        self.yanitlar, self.cagrilar, self.messages = list(yanitlar), [], self
+        self.yanitlar, self.cagrilar, self.models = list(yanitlar), [], self
 
-    def create(self, **kw):
-        kw["messages"] = kw["messages"][:]
+    def generate_content(self, **kw):
+        if isinstance(kw.get("contents"), list):
+            kw["contents"] = kw["contents"][:]
         self.cagrilar.append(kw)
         return self.yanitlar.pop(0) if len(self.yanitlar) > 1 else self.yanitlar[0]
 
@@ -93,11 +99,11 @@ def pdf_bayt(satirlar):
 class AnahtarsizOrtam:
     """Testin gerçek API'ye gitmemesi için anahtarı geçici olarak boşaltır."""
     def __enter__(self):
-        self.eski = config.ANTHROPIC_API_KEY
-        config.ANTHROPIC_API_KEY = ""
+        self.eski = config.GEMINI_API_KEY
+        config.GEMINI_API_KEY = ""
 
     def __exit__(self, *a):
-        config.ANTHROPIC_API_KEY = self.eski
+        config.GEMINI_API_KEY = self.eski
 
 
 # ---------- grafik ve CSV ----------
@@ -136,7 +142,8 @@ def test_dogal_dil_onay_sayfasi_ve_kayit(yol):
     html = r.data.decode()
     assert r.status_code == 200 and 'value="250"' in html and 'value="1" selected' in html
     assert sorgu(yol, "SELECT COUNT(*) AS n FROM islemler")[0]["n"] == 0   # henüz kaydedilmedi
-    assert bugun in sahte.cagrilar[0]["system"] and "Market" in sahte.cagrilar[0]["system"]
+    sistem = sahte.cagrilar[0]["config"].system_instruction
+    assert bugun in sistem and "Market" in sistem
     post(c, "/islemler/yeni", {"tur": "gider", "tutar": "250", "kategori_id": "1", "tarih": bugun, "aciklama": "Migros"})
     assert sorgu(yol, "SELECT tutar, kategori_id FROM islemler")[0]["kategori_id"] == 1
 
@@ -152,7 +159,7 @@ def test_anahtar_yoksa_nazik_hata(yol):
     c = kullanici_ac(yol)
     with AnahtarsizOrtam():
         post(c, "/asistan/giris", {"metin": "market 100 tl"})
-        assert "ANTHROPIC_API_KEY" in c.get("/asistan").data.decode()
+        assert "GEMINI_API_KEY" in c.get("/asistan").data.decode()
 
 
 # ---------- agent ----------
@@ -169,8 +176,8 @@ def test_agent_arac_cagirir_ve_sonucu_geri_verir(yol):
     with app.app_context():
         sonuc = agent.sor(1, "Bu ay ne kadar kazandım?", yol, bugun=date(2026, 11, 20))
     assert sonuc["araclar"] == ["aylik_ozet"] and "20.000" in sonuc["cevap"]
-    geri = sahte.cagrilar[1]["messages"][-1]["content"][0]
-    assert geri["type"] == "tool_result" and geri["tool_use_id"] == "t1" and '"gelir": 20000' in geri["content"]
+    geri = sahte.cagrilar[1]["contents"][-1].parts[0].function_response
+    assert geri.name == "aylik_ozet" and geri.id == "t1" and geri.response["sonuc"]["gelir"] == 20000
 
 
 def test_agent_baska_kullanici_secemez(yol):
@@ -186,8 +193,8 @@ def test_agent_baska_kullanici_secemez(yol):
     app.config["LLM_ISTEMCI"] = sahte
     with app.app_context():
         agent.sor(1, "veli'nin verisi", yol, bugun=date(2026, 11, 20))
-    geri = sahte.cagrilar[1]["messages"][-1]["content"][0]["content"]
-    assert "hata" in geri and "77777" not in geri
+    geri = sahte.cagrilar[1]["contents"][-1].parts[0].function_response.response["sonuc"]
+    assert "hata" in geri and "77777" not in str(geri)
     assert "77777" not in str(AracKutusu(1, yol, date(2026, 11, 20)).calistir("aylik_ozet", {"ay": "2026-11"}))
 
 
@@ -227,8 +234,8 @@ def test_tavsiye_sayilari_kod_hesaplar(yol):
     with app.app_context():
         s = tavsiye_al(1, bugun, yol)
     assert s["cevap"].startswith("1. Market")
-    assert "Yeni sayı üretme" in sahte.cagrilar[0]["system"]
-    gonderilen = sahte.cagrilar[0]["messages"][0]["content"]
+    assert "Yeni sayı üretme" in sahte.cagrilar[0]["config"].system_instruction
+    gonderilen = sahte.cagrilar[0]["contents"]
     assert '"saglik_skoru"' in gonderilen and "2400" in gonderilen
 
 
@@ -304,13 +311,13 @@ def test_rag_sor_cevap_ve_llm_yoksa(yol):
     yukle(c, "ekstre.txt", b"10.11.2026 NETFLIX ABONELIK 199.99 TL")
     html = post(c, "/belgeler/sor", {"soru": "Netflix ne kadar?"}).data.decode()
     assert "199,99 TL [1]" in html and "NETFLIX ABONELIK" in html
-    assert "BELGE PARÇALARI" in sahte.cagrilar[0]["messages"][0]["content"]
+    assert "BELGE PARÇALARI" in sahte.cagrilar[0]["contents"]
     # yapay zekâ yokken bulunan parçalar yine gösterilir
     c2 = uygulama(yol).test_client()
     post(c2, "/giris", {"kimlik": "ali", "sifre": "sifre1234"})
     with AnahtarsizOrtam():
         html2 = post(c2, "/belgeler/sor", {"soru": "Netflix ne kadar?"}).data.decode()
-    assert "NETFLIX ABONELIK" in html2 and "ANTHROPIC_API_KEY" in html2
+    assert "NETFLIX ABONELIK" in html2 and "GEMINI_API_KEY" in html2
 
 
 def test_hesap_silinince_belgeler_de_silinir(yol):

@@ -11,19 +11,19 @@
     <a class="marka" href="{{ url_for('ana_sayfa') }}">Bütçe Takip</a>
     <div class="menu">
       {% if g.kullanici %}
-        <a href="{{ url_for('islemler.liste') }}">İşlemler</a>
-        <a href="{{ url_for('kategoriler.liste') }}">Kategoriler</a>
-        <a href="{{ url_for('hedefler.liste') }}">Hedefler</a>
-        <a href="{{ url_for('odemeler.liste') }}">Ödemeler</a>
-        <a href="{{ url_for('taksitler.liste') }}">Taksitler</a>
-        <a href="{{ url_for('analiz.sayfa') }}">Analiz</a>
-        <a href="{{ url_for('grafikler.sayfa') }}">Grafikler</a>
-        <a href="{{ url_for('belgeler.liste') }}">Belgeler</a>
-        <a href="{{ url_for('asistan.sayfa') }}">Asistan</a>
+        <a href="{{ url_for('islemler.liste') }}" class="{{ 'aktif' if request.blueprint == 'islemler' }}">İşlemler</a>
+        <a href="{{ url_for('kategoriler.liste') }}" class="{{ 'aktif' if request.blueprint == 'kategoriler' }}">Kategoriler</a>
+        <a href="{{ url_for('hedefler.liste') }}" class="{{ 'aktif' if request.blueprint == 'hedefler' }}">Hedefler</a>
+        <a href="{{ url_for('odemeler.liste') }}" class="{{ 'aktif' if request.blueprint == 'odemeler' }}">Ödemeler</a>
+        <a href="{{ url_for('taksitler.liste') }}" class="{{ 'aktif' if request.blueprint == 'taksitler' }}">Taksitler</a>
+        <a href="{{ url_for('analiz.sayfa') }}" class="{{ 'aktif' if request.blueprint == 'analiz' }}">Analiz</a>
+        <a href="{{ url_for('grafikler.sayfa') }}" class="{{ 'aktif' if request.blueprint == 'grafikler' }}">Grafikler</a>
+        <a href="{{ url_for('belgeler.liste') }}" class="{{ 'aktif' if request.blueprint == 'belgeler' }}">Belgeler</a>
+        <a href="{{ url_for('asistan.sayfa') }}" class="{{ 'aktif' if request.blueprint == 'asistan' }}">Asistan</a>
         {% if g.kullanici.rol == 'admin' %}
-          <a href="{{ url_for('admin.kullanici_listesi') }}">Kullanıcılar</a>
+          <a href="{{ url_for('admin.kullanici_listesi') }}" class="{{ 'aktif' if request.blueprint == 'admin' }}">Kullanıcılar</a>
         {% endif %}
-        <a href="{{ url_for('auth.profil') }}">{{ g.kullanici.kullanici_adi }}</a>
+        <a href="{{ url_for('auth.profil') }}" class="{{ 'aktif' if request.blueprint == 'auth' }}">{{ g.kullanici.kullanici_adi }}</a>
         <form method="post" action="{{ url_for('auth.cikis') }}" class="satir-ici">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="link-dugme">Çıkış</button>

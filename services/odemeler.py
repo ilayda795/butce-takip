@@ -75,3 +75,25 @@ def sil(kullanici_id, odeme_id, db_path=None):
     conn.execute("DELETE FROM tekrarlayan_odemeler WHERE id = ? AND kullanici_id = ?", (odeme_id, kullanici_id))
     conn.commit()
     conn.close()
+
+
+def gider_kaydet(kullanici_id, odeme_id, bugun=None, db_path=None):
+    """Aylık ödemeyi bugünkü tarihle gider olarak işlemlere ekler."""
+    conn = baglan(db_path)
+    try:
+        satir = conn.execute(
+            "SELECT ad, tutar FROM tekrarlayan_odemeler WHERE id = ? AND kullanici_id = ?",
+            (odeme_id, kullanici_id),
+        ).fetchone()
+        if satir is None:
+            return ["Ödeme bulunamadı."]
+        tarih = (bugun or date.today()).isoformat()
+        conn.execute(
+            """INSERT INTO islemler (kullanici_id, tur, tutar, kategori_id, tarih, aciklama)
+               VALUES (?, 'gider', ?, NULL, ?, ?)""",
+            (kullanici_id, satir["tutar"], tarih, satir["ad"][:200]),
+        )
+        conn.commit()
+        return []
+    finally:
+        conn.close()

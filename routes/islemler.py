@@ -11,15 +11,15 @@ bp = Blueprint("islemler", __name__, url_prefix="/islemler")
 
 def _ay_oku():
     """?ay=2026-11 parametresini okur, geçersizse bu ayı verir."""
-    metin = request.args.get("ay", "")
+    metin = request.args.get("ay", "").strip()
     try:
-        if metin[4] != "-":
+        if len(metin) != 7 or metin[4] != "-":
             raise ValueError
         yil, ay = int(metin[:4]), int(metin[5:7])
         date(yil, ay, 1)
         if not 2000 <= yil <= 2100:
             raise ValueError
-    except (ValueError, IndexError):
+    except ValueError:
         bugun = date.today()
         yil, ay = bugun.year, bugun.month
     return yil, ay
@@ -38,11 +38,17 @@ def _tutar_metni(tutar):
 def liste():
     yil, ay = _ay_oku()
     kid = g.kullanici["id"]
+    arama = request.args.get("q", "").strip()[:100]
+    tur = request.args.get("tur", "").strip()
+    kategori_id = request.args.get("kategori_id", "").strip()
+    ay_str = _ay_metni((yil, ay))
     return render_template(
         "islemler.html",
-        islemler=svc.islemleri_listele(kid, yil, ay, db_yolu()),
+        islemler=svc.islemleri_listele(kid, yil, ay, db_yolu(), arama=arama, tur=tur, kategori_id=kategori_id),
         ozet=aylik_ozet(kid, yil, ay, db_yolu()),
-        yil=yil, ay=ay,
+        kategoriler=svc.kategorileri_getir(kid, db_yolu()),
+        yil=yil, ay=ay, ay_str=ay_str,
+        arama=arama, tur=tur, kategori_id=kategori_id,
         onceki=_ay_metni(onceki_ay(yil, ay)),
         sonraki=_ay_metni(sonraki_ay(yil, ay)),
     )
@@ -99,6 +105,9 @@ def duzenle(islem_id):
 @bp.route("/<int:islem_id>/sil", methods=["POST"])
 @giris_gerekli
 def sil(islem_id):
-    svc.islem_sil(g.kullanici["id"], islem_id, db_yolu())
+    kid = g.kullanici["id"]
+    kayit = svc.islem_getir(kid, islem_id, db_yolu())
+    ay = kayit["tarih"][:7] if kayit else request.form.get("ay", "")
+    svc.islem_sil(kid, islem_id, db_yolu())
     flash("İşlem silindi.", "basari")
-    return redirect(url_for("islemler.liste"))
+    return redirect(url_for("islemler.liste", ay=ay) if ay else url_for("islemler.liste"))

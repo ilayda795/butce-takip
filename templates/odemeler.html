@@ -37,9 +37,13 @@
     <td>{{ o.sonraki_tarih }}</td>
     <td>{{ 'Aktif' if o.aktif else 'Pasif' }}</td>
     <td class="islem">
+      <form method="post" action="{{ url_for('odemeler.ode', odeme_id=o.id) }}" class="satir-ici">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="link-dugme mavi">Ödedim</button>
+      </form>
       <form method="post" action="{{ url_for('odemeler.durum', odeme_id=o.id) }}" class="satir-ici">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="link-dugme mavi">{{ 'Pasif yap' if o.aktif else 'Aktif yap' }}</button>
+        <button type="submit" class="link-dugme">{{ 'Pasif yap' if o.aktif else 'Aktif yap' }}</button>
       </form>
       <form method="post" action="{{ url_for('odemeler.sil', odeme_id=o.id) }}" class="satir-ici"
             onsubmit="return confirm('Ödeme silinsin mi?');">

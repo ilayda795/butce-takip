@@ -187,3 +187,20 @@ def test_hafta4_sayfalari(yol):
     for adres in ("/odemeler", "/taksitler", "/analiz", "/"):
         assert c.get(adres).status_code == 200
     assert "Kira" in c.get("/odemeler").data.decode()
+
+
+def test_taksit_ve_odeme_otomatik_gider_kaydeder(yol):
+    c1 = kullanici_ac(yol, "ali")
+    taksitler.ekle(1, "Kulaklık", "1000", "3", "10", "2026-11-01", yol)
+    assert taksitler.listele(1, yol)[0]["kalan_tutar"] == 1000
+    for _ in range(3):
+        taksitler.ode(1, 1, yol, bugun=date(2026, 11, 10))
+    tutarlar = [r["tutar"] for r in sorgu(yol, "SELECT tutar FROM islemler WHERE kullanici_id = 1 ORDER BY id")]
+    assert tutarlar == [333.33, 333.33, 333.34] and sum(tutarlar) == 1000
+
+    post(c1, "/odemeler/ekle", {"ad": "İnternet", "tutar": "450", "gun": "15"})
+    post(c1, "/odemeler/1/ode", {})
+    c2 = kullanici_ac(yol, "veli")
+    post(c2, "/odemeler/1/ode", {})  # başkasının ödemesini kaydedemez
+    assert len(sorgu(yol, "SELECT * FROM islemler WHERE aciklama = 'İnternet'")) == 1
+    assert len(sorgu(yol, "SELECT * FROM islemler WHERE kullanici_id = 2")) == 0

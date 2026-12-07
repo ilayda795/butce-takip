@@ -1,7 +1,10 @@
 """Agent: yapay zekâ hangi aracı çağıracağına kendisi karar verir, araçları BİZ çalıştırırız.
 Güvenlik: kullanici_id araç parametresi DEĞİLDİR. Sunucu sabitler, model başka kullanıcıyı seçemez."""
 import json
+import re
 from datetime import date
+
+from google.genai import types
 
 from services import hedefler, islemler
 from services.analiz import harcama_analizi
@@ -63,7 +66,10 @@ class AracKutusu:
     def _ay(self, ay):
         if not ay:
             return self.bugun.year, self.bugun.month
-        yil, ayi = int(str(ay)[:4]), int(str(ay)[5:7])
+        metin = str(ay).strip()
+        if not re.fullmatch(r"\d{4}-\d{2}", metin):
+            raise ValueError("Ay YYYY-AA biçiminde olmalı.")
+        yil, ayi = int(metin[:4]), int(metin[5:7])
         date(yil, ayi, 1)
         return yil, ayi
 
@@ -104,25 +110,64 @@ class AracKutusu:
         return {"parcalar": belge_ara(self.kid, str(soru), 4, self.db)}
 
 
+def _gemini_araclari():
+    return [
+        types.Tool(
+            function_declarations=[
+                types.FunctionDeclaration(
+                    name=a["name"],
+                    description=a["description"],
+                    parameters_json_schema=a["input_schema"],
+                )
+                for a in ARACLAR
+            ]
+        )
+    ]
+
+
+def _json_uyumlu(veri):
+    return json.loads(json.dumps(veri, ensure_ascii=False, default=str))
+
+
 def sor(kullanici_id, mesaj, db_path=None, bugun=None):
     """Kullanıcının sorusunu yanıtlar. {'cevap': ..., 'araclar': [kullanılan araç adları]} döndürür."""
     bugun = bugun or date.today()
     istemci, model = istemci_getir(), model_adi()
     kutu = AracKutusu(kullanici_id, db_path, bugun)
     sistem = SISTEM.replace("__BUGUN__", bugun.isoformat())
-    mesajlar = [{"role": "user", "content": mesaj}]
+    icerik = [types.Content(role="user", parts=[types.Part.from_text(text=mesaj)])]
+    yapilandirma = types.GenerateContentConfig(
+        system_instruction=sistem,
+        max_output_tokens=1200,
+        tools=_gemini_araclari(),
+    )
     kullanilan = []
     for _ in range(MAKS_ADIM):
-        yanit = istemci.messages.create(model=model, max_tokens=1200, system=sistem, tools=ARACLAR, messages=mesajlar)
-        if yanit.stop_reason != "tool_use":
+        yanit = istemci.models.generate_content(model=model, contents=icerik, config=yapilandirma)
+        cagrilar = getattr(yanit, "function_calls", None) or []
+        if not cagrilar:
             return {"cevap": metin_al(yanit) or "(Boş cevap geldi, soruyu tekrar dene.)", "araclar": kullanilan}
-        mesajlar.append({"role": "assistant", "content": yanit.content})
-        sonuclar = []
-        for blok in yanit.content:
-            if getattr(blok, "type", "") == "tool_use":
-                kullanilan.append(blok.name)
-                sonuc = kutu.calistir(blok.name, blok.input)
-                sonuclar.append({"type": "tool_result", "tool_use_id": blok.id,
-                                 "content": json.dumps(sonuc, ensure_ascii=False, default=str)})
-        mesajlar.append({"role": "user", "content": sonuclar})
+        adaylar = getattr(yanit, "candidates", None) or []
+        if adaylar and getattr(adaylar[0], "content", None) is not None:
+            icerik.append(adaylar[0].content)
+        else:
+            icerik.append(
+                types.Content(
+                    role="model",
+                    parts=[types.Part.from_function_call(name=c.name, args=dict(c.args or {})) for c in cagrilar],
+                )
+            )
+        sonuc_parcalari = []
+        for cagri in cagrilar:
+            kullanilan.append(cagri.name)
+            girdi = dict(cagri.args) if cagri.args else {}
+            sonuc = _json_uyumlu(kutu.calistir(cagri.name, girdi))
+            sonuc_parcalari.append(
+                types.Part.from_function_response(
+                    name=cagri.name,
+                    response={"sonuc": sonuc},
+                    id=getattr(cagri, "id", None),
+                )
+            )
+        icerik.append(types.Content(role="user", parts=sonuc_parcalari))
     return {"cevap": "Soru çok adım gerektirdi, daha basit bir soru sorar mısın?", "araclar": kullanilan}

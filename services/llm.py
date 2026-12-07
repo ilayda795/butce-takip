@@ -1,7 +1,9 @@
-"""Yapay zekâ servisine (Anthropic API) bağlanan ortak katman."""
+"""Yapay zekâ servisine (Google Gemini API) bağlanan ortak katman."""
 import json
 
 from flask import current_app
+from google import genai
+from google.genai import types
 
 import config
 
@@ -14,22 +16,36 @@ def istemci_getir():
     sahte = current_app.config.get("LLM_ISTEMCI")   # testlerde sahte istemci buraya konur
     if sahte is not None:
         return sahte
-    if not config.ANTHROPIC_API_KEY:
-        raise LLMHatasi("Yapay zekâ anahtarı yok. .env dosyasına ANTHROPIC_API_KEY=... satırını ekle ve uygulamayı yeniden başlat.")
+    if not config.GEMINI_API_KEY:
+        raise LLMHatasi(
+            "Yapay zekâ anahtarı yok. .env dosyasına GEMINI_API_KEY=... satırını ekle ve uygulamayı yeniden başlat."
+        )
     try:
-        import anthropic
-    except ImportError:
-        raise LLMHatasi("'anthropic' paketi kurulu değil. Terminalde: pip install anthropic")
-    return anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY, timeout=45.0, max_retries=2)
+        return genai.Client(
+            api_key=config.GEMINI_API_KEY,
+            http_options=types.HttpOptions(timeout=45_000),
+        )
+    except Exception as e:
+        raise LLMHatasi(f"Gemini istemcisi başlatılamadı: {e}")
 
 
 def model_adi():
-    return current_app.config.get("LLM_MODEL") or config.ANTHROPIC_MODEL
+    return current_app.config.get("LLM_MODEL") or config.GEMINI_MODEL
 
 
 def metin_al(yanit):
-    """Cevaptaki metin bloklarını birleştirir."""
-    return "".join(b.text for b in yanit.content if getattr(b, "type", "") == "text").strip()
+    """Cevaptaki metin parçalarını birleştirir."""
+    metin = getattr(yanit, "text", None)
+    if isinstance(metin, str) and metin.strip():
+        return metin.strip()
+    parcalar = []
+    for aday in getattr(yanit, "candidates", None) or []:
+        icerik = getattr(aday, "content", None)
+        for parca in getattr(icerik, "parts", None) or []:
+            t = getattr(parca, "text", None)
+            if t:
+                parcalar.append(t)
+    return "".join(parcalar).strip()
 
 
 def json_ayikla(metin):
@@ -44,8 +60,15 @@ def json_ayikla(metin):
 
 
 def tek_istek(sistem, kullanici_metni, max_tokens=600):
-    yanit = istemci_getir().messages.create(
-        model=model_adi(), max_tokens=max_tokens, system=sistem,
-        messages=[{"role": "user", "content": kullanici_metni}],
+    yanit = istemci_getir().models.generate_content(
+        model=model_adi(),
+        contents=kullanici_metni,
+        config=types.GenerateContentConfig(
+            system_instruction=sistem,
+            max_output_tokens=max_tokens,
+        ),
     )
-    return metin_al(yanit)
+    metin = metin_al(yanit)
+    if not metin:
+        raise LLMHatasi("Yapay zekâ boş cevap döndürdü, soruyu tekrar dene.")
+    return metin

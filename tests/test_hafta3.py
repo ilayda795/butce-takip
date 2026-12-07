@@ -161,3 +161,15 @@ def test_ana_sayfa_giris_sonrasi(yol):
     assert r.status_code == 200 and "Hoş geldin" in r.data.decode()
     for adres in ("/islemler", "/kategoriler", "/hedefler", "/islemler/yeni"):
         assert c.get(adres).status_code == 200
+
+
+def test_islem_filtreleme_ve_silme_ayi_korur(yol):
+    c = kullanici_ac(yol)
+    post(c, "/islemler/yeni", GIDER)
+    post(c, "/islemler/yeni", {"tur": "gelir", "tutar": "5000", "kategori_id": "", "tarih": "2026-11-01", "aciklama": "ek iş"})
+    sayfa = c.get("/islemler?ay=2026-11&q=MİGROS&tur=gider").data.decode()
+    assert "migros" in sayfa and "ek iş" not in sayfa
+    kategorisiz = c.get("/islemler?ay=2026-11&kategori_id=yok").data.decode()
+    assert "ek iş" in kategorisiz and "migros" not in kategorisiz
+    r = post(c, "/islemler/1/sil", {})
+    assert r.status_code == 302 and "ay=2026-11" in r.headers["Location"]

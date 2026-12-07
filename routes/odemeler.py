@@ -41,6 +41,12 @@ def durum(odeme_id):
     return _sonuc([] if degisen else ["Ödeme bulunamadı."], "Ödeme durumu değişti.")
 
 
+@bp.route("/<int:odeme_id>/ode", methods=["POST"])
+@giris_gerekli
+def ode(odeme_id):
+    return _sonuc(svc.gider_kaydet(g.kullanici["id"], odeme_id, db_path=db_yolu()), "Ödeme gider olarak kaydedildi.")
+
+
 @bp.route("/<int:odeme_id>/sil", methods=["POST"])
 @giris_gerekli
 def sil(odeme_id):

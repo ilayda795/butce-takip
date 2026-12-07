@@ -14,7 +14,35 @@
   <div class="kart"><span class="etiket">Kalan</span><span class="deger">{{ ozet.kalan|tl }}</span></div>
 </div>
 
-<p><a class="dugme" href="{{ url_for('islemler.yeni') }}">+ Yeni işlem</a></p>
+<p class="yan-yana" style="margin-bottom:16px">
+  <a class="dugme" href="{{ url_for('islemler.yeni') }}">+ Yeni işlem</a>
+  <a class="dugme ikincil" href="{{ url_for('grafikler.csv_indir', ay=ay_str) }}">CSV indir</a>
+</p>
+
+<form method="get" class="kutu genis yan-yana" style="padding:14px">
+  <input type="hidden" name="ay" value="{{ ay_str }}">
+  <label style="flex:1; min-width:160px">Ara <input name="q" value="{{ arama }}" placeholder="Açıklama veya kategori"></label>
+  <label>Tür
+    <select name="tur">
+      <option value="">Tümü</option>
+      <option value="gider" {% if tur == 'gider' %}selected{% endif %}>Gider</option>
+      <option value="gelir" {% if tur == 'gelir' %}selected{% endif %}>Gelir</option>
+    </select>
+  </label>
+  <label>Kategori
+    <select name="kategori_id">
+      <option value="">Tümü</option>
+      <option value="yok" {% if kategori_id == 'yok' %}selected{% endif %}>Kategorisiz</option>
+      {% for k in kategoriler %}
+      <option value="{{ k.id }}" {% if kategori_id == k.id|string %}selected{% endif %}>{{ k.ad }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit" class="dugme kucuk-dugme">Filtrele</button>
+  {% if arama or tur or kategori_id %}
+    <a class="dugme ikincil kucuk-dugme" href="{{ url_for('islemler.liste', ay=ay_str) }}">Temizle</a>
+  {% endif %}
+</form>
 
 {% if islemler %}
 <div class="tablo-kap">
@@ -32,6 +60,7 @@
       <form method="post" action="{{ url_for('islemler.sil', islem_id=i.id) }}" class="satir-ici"
             onsubmit="return confirm('Bu işlem silinsin mi?');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="ay" value="{{ ay_str }}">
         <button type="submit" class="link-dugme kirmizi">Sil</button>
       </form>
     </td>
@@ -40,6 +69,6 @@
 </table>
 </div>
 {% else %}
-<p class="soluk">Bu ay hiç işlem yok.</p>
+<p class="soluk">{% if arama or tur or kategori_id %}Filtreye uyan işlem bulunamadı.{% else %}Bu ay hiç işlem yok.{% endif %}</p>
 {% endif %}
 {% endblock %}

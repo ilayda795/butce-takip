@@ -33,7 +33,10 @@ def ekle():
 @bp.route("/<int:taksit_id>/ode", methods=["POST"])
 @giris_gerekli
 def ode(taksit_id):
-    return _sonuc(svc.ode(g.kullanici["id"], taksit_id, db_yolu()), "Taksit ödendi olarak işaretlendi.")
+    return _sonuc(
+        svc.ode(g.kullanici["id"], taksit_id, db_yolu()),
+        "Taksit ödendi olarak işaretlendi ve gider olarak kaydedildi.",
+    )
 
 
 @bp.route("/<int:taksit_id>/sil", methods=["POST"])
