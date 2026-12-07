@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block baslik %}İşlemi onayla{% endblock %}
+{% block icerik %}
+<div class="kutu">
+  <h1>Şöyle anladım</h1>
+  <p class="soluk">Cümlen: "{{ metin }}". Yanlış varsa düzelt, sonra kaydet.</p>
+  <form method="post" action="{{ url_for('islemler.yeni') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Tür
+      <select name="tur">
+        <option value="gider" {% if form.tur == 'gider' %}selected{% endif %}>Gider</option>
+        <option value="gelir" {% if form.tur == 'gelir' %}selected{% endif %}>Gelir</option>
+      </select>
+    </label>
+    <label>Tutar <input name="tutar" inputmode="decimal" value="{{ form.tutar }}" required></label>
+    <label>Kategori
+      <select name="kategori_id">
+        <option value="">Kategorisiz</option>
+        {% for k in kategoriler %}
+        <option value="{{ k.id }}" {% if form.kategori_id|string == k.id|string %}selected{% endif %}>{{ k.ad }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Tarih <input type="date" name="tarih" value="{{ form.tarih }}" required></label>
+    <label>Açıklama <input name="aciklama" maxlength="200" value="{{ form.aciklama }}"></label>
+    <button type="submit" class="dugme">Onayla ve kaydet</button>
+    <a href="{{ url_for('asistan.sayfa') }}">Vazgeç</a>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block baslik %}Belgeler{% endblock %}
+{% block icerik %}
+<h1>Belgelerim</h1>
+
+<div class="kutu genis">
+  <h2>Belge yükle</h2>
+  <p class="soluk">Banka ekstresi, fatura gibi .pdf ya da .txt dosyaları (en fazla 5 MB). Taranmış, yani resim olan PDF'ler okunamaz.
+     Soru sorduğunda ilgili metin parçaları yapay zekâ servisine gönderilir.</p>
+  <form method="post" action="{{ url_for('belgeler.yukle') }}" enctype="multipart/form-data" class="yan-yana">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Dosya <input type="file" name="dosya" accept=".pdf,.txt" required></label>
+    <button type="submit" class="dugme">Yükle</button>
+  </form>
+</div>
+
+{% if belgeler %}
+<div class="tablo-kap">
+<table>
+  <tr><th>Belge</th><th>Yüklenme</th><th>Parça</th><th></th></tr>
+  {% for b in belgeler %}
+  <tr>
+    <td>{{ b.ad }}</td><td>{{ b.yuklenme_tarihi }}</td><td>{{ b.parca_sayisi }}</td>
+    <td>
+      <form method="post" action="{{ url_for('belgeler.sil', belge_id=b.id) }}" class="satir-ici"
+            onsubmit="return confirm('Belge silinsin mi?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="link-dugme kirmizi">Sil</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+
+<div class="kutu genis ust-bosluk">
+  <h2>Belgelerime sor</h2>
+  <form method="post" action="{{ url_for('belgeler.sor') }}" class="yan-yana">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label style="flex:1">Soru <input name="soru" maxlength="300" required value="{{ soru or '' }}" placeholder="örn. Ekstremde abonelik var mı?"></label>
+    <button type="submit" class="dugme">Sor</button>
+  </form>
+  {% if soru is defined and soru %}
+    {% if cevap %}<h3>Cevap</h3><div class="cevap">{{ cevap }}</div>{% endif %}
+    <h3>Bulunan parçalar</h3>
+    {% for p in parcalar %}
+      <div class="kaynak"><strong>[{{ loop.index }}] {{ p.belge }}</strong> (skor {{ p.skor }})<br>{{ p.metin }}</div>
+    {% else %}
+      <p class="soluk">Belgelerinde bu konuyla ilgili bir şey bulamadım.</p>
+    {% endfor %}
+  {% endif %}
+</div>
+{% else %}
+<p class="soluk">Henüz belge yok.</p>
+{% endif %}
+{% endblock %}

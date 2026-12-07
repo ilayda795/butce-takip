@@ -4,7 +4,7 @@ from flask import Flask, g, render_template, session
 
 import config
 from database import veritabani_olustur
-from routes import admin, analiz, auth, hedefler, islemler, kategoriler, odemeler, taksitler
+from routes import admin, analiz, asistan, auth, belgeler, grafikler, hedefler, islemler, kategoriler, odemeler, taksitler
 from security import csrf_kontrol, csrf_token, db_yolu
 from services import hedefler as hedef_servisi
 from services.analiz import ay_sonu_tahmini
@@ -28,10 +28,11 @@ def uygulama_olustur(db_path=None):
     app = Flask(__name__)
     app.secret_key = config.SECRET_KEY
     app.config["DB_PATH"] = db_path or config.DB_PATH
-    app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+    app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                      MAX_CONTENT_LENGTH=5 * 1024 * 1024)   # yüklenen dosya en fazla 5 MB
     veritabani_olustur(app.config["DB_PATH"])
 
-    for modul in (auth, admin, islemler, kategoriler, hedefler, odemeler, taksitler, analiz):
+    for modul in (auth, admin, islemler, kategoriler, hedefler, odemeler, taksitler, analiz, grafikler, belgeler, asistan):
         app.register_blueprint(modul.bp)
 
     app.jinja_env.globals["csrf_token"] = csrf_token
@@ -74,6 +75,10 @@ def uygulama_olustur(db_path=None):
     @app.errorhandler(403)
     def hata_403(e):
         return render_template("hata.html", kod=403, mesaj="Bu sayfaya erişim iznin yok."), 403
+
+    @app.errorhandler(413)
+    def hata_413(e):
+        return render_template("hata.html", kod=413, mesaj="Dosya çok büyük (en fazla 5 MB)."), 413
 
     @app.errorhandler(404)
     def hata_404(e):

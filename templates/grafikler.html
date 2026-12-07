@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block baslik %}Grafikler{% endblock %}
+{% block icerik %}
+<h1>Grafikler</h1>
+<form method="get" class="yan-yana" style="margin-bottom:16px">
+  <label>Ay <input type="month" name="ay" value="{{ ay_str }}"></label>
+  <button type="submit" class="dugme kucuk-dugme">Göster</button>
+  <a class="dugme ikincil kucuk-dugme" href="{{ url_for('grafikler.csv_indir', ay=ay_str) }}">Bu ayı CSV indir</a>
+</form>
+
+<div class="kutu genis">
+  <h2>{{ AYLAR[ay - 1] }} {{ yil }} gider dağılımı</h2>
+  {% if pasta.degerler %}
+    <div class="grafik-kap"><canvas id="pasta"></canvas></div>
+  {% else %}
+    <p class="soluk">Bu ay gider kaydı yok.</p>
+  {% endif %}
+</div>
+
+<div class="kutu genis">
+  <h2>Son 6 ay: gelir ve gider</h2>
+  <div class="grafik-kap"><canvas id="cubuk"></canvas></div>
+</div>
+<p id="grafik-uyari" class="soluk" hidden>Grafik kütüphanesi yüklenemedi, internet bağlantını kontrol et.</p>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  const pasta = {{ pasta|tojson }};
+  const seri = {{ seri|tojson }};
+  if (typeof Chart === "undefined") {
+    document.getElementById("grafik-uyari").hidden = false;
+  } else {
+    const renkler = ["#0b7a6f", "#f2a900", "#3a9d8f", "#e76f51", "#6c8ead", "#8ab17d", "#9b5de5", "#adb5bd"];
+    const p = document.getElementById("pasta");
+    if (p && pasta.degerler.length) {
+      new Chart(p, { type: "doughnut",
+        data: { labels: pasta.etiketler, datasets: [{ data: pasta.degerler, backgroundColor: renkler }] },
+        options: { maintainAspectRatio: false, plugins: { legend: { position: "right" } } } });
+    }
+    new Chart(document.getElementById("cubuk"), { type: "bar",
+      data: { labels: seri.etiketler, datasets: [
+        { label: "Gelir", data: seri.gelir, backgroundColor: "#0b7a6f" },
+        { label: "Gider", data: seri.gider, backgroundColor: "#e76f51" } ] },
+      options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true } } } });
+  }
+</script>
+{% endblock %}

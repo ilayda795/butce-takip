@@ -62,6 +62,24 @@ CREATE TABLE IF NOT EXISTS taksitler (
     baslangic_tarihi TEXT NOT NULL,
     FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS belgeler (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kullanici_id INTEGER NOT NULL,
+    ad TEXT NOT NULL,
+    yuklenme_tarihi TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS belge_parcalari (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    belge_id INTEGER NOT NULL,
+    kullanici_id INTEGER NOT NULL,
+    sira INTEGER NOT NULL,
+    metin TEXT NOT NULL,
+    FOREIGN KEY (belge_id) REFERENCES belgeler(id) ON DELETE CASCADE,
+    FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE
+);
 """
 
 

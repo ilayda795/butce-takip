@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block baslik %}Yapay zekâ asistanı{% endblock %}
+{% block icerik %}
+<h1>Yapay zekâ asistanı</h1>
+
+<div class="kutu genis">
+  <h2>1. Cümleyle işlem ekle</h2>
+  <p class="soluk">Örn. "Dün markete 250 TL harcadım". Kaydetmeden önce sana gösterip onay isterim.</p>
+  <form method="post" action="{{ url_for('asistan.giris') }}" class="yan-yana">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label style="flex:1">Cümle <input name="metin" maxlength="300" required></label>
+    <button type="submit" class="dugme">Anla</button>
+  </form>
+</div>
+
+<div class="kutu genis">
+  <h2>2. Asistana sor</h2>
+  <p class="soluk">Örn. "Bu ay limitimi aşan kategori var mı?", "Önümüzdeki hafta ne ödemem lazım?". Asistan gerekli aracı kendisi seçer.</p>
+  <form method="post" action="{{ url_for('asistan.sor') }}" class="yan-yana">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label style="flex:1">Soru <input name="soru" maxlength="500" required value="{{ soru or '' }}"></label>
+    <button type="submit" class="dugme">Sor</button>
+  </form>
+  {% if agent_sonuc %}
+    <p class="ust-bosluk"><strong>Kullanılan araçlar:</strong>
+      {% for a in agent_sonuc.araclar %}<span class="arac-etiket">{{ a }}</span>{% else %}<span class="soluk">hiçbiri</span>{% endfor %}</p>
+    <div class="cevap">{{ agent_sonuc.cevap }}</div>
+  {% endif %}
+</div>
+
+<div class="kutu genis">
+  <h2>3. Aylık tavsiye</h2>
+  <p class="soluk">Sayıları uygulama hesaplar, yapay zekâ sadece yorumlar.</p>
+  <form method="post" action="{{ url_for('asistan.tavsiye_al') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="dugme">Tavsiye al</button>
+  </form>
+  {% if tavsiye_sonuc %}
+    <div class="cevap ust-bosluk">{{ tavsiye_sonuc.cevap }}</div>
+    <details class="ust-bosluk"><summary>Yorumun dayandığı sayılar</summary>
+      <pre style="white-space:pre-wrap;font-size:.8rem">{{ tavsiye_sonuc.sayilar_metni }}</pre></details>
+  {% endif %}
+</div>
+{% endblock %}
