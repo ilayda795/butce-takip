@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block baslik %}Aylık ödemeler{% endblock %}
+{% block icerik %}
+<h1>Aylık ödemeler</h1>
+
+<div class="kutu genis">
+  <h2>Yeni ödeme</h2>
+  <form method="post" action="{{ url_for('odemeler.ekle') }}" class="yan-yana">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Ad <input name="ad" maxlength="50" required placeholder="örn. Kira"></label>
+    <label>Tutar <input name="tutar" inputmode="decimal" required placeholder="örn. 12000"></label>
+    <label>Ayın günü (1-31) <input name="gun" type="number" min="1" max="31" required></label>
+    <button type="submit" class="dugme">Ekle</button>
+  </form>
+</div>
+
+<div class="kutu genis">
+  <h2>Önümüzdeki 30 gün</h2>
+  {% for y in yaklasan %}
+    <p class="mesaj {{ 'uyari' if y.kalan_gun <= 3 else 'basari' }}">
+      <strong>{{ y.ad }}</strong> · {{ y.tutar|tl }} · {{ y.tarih }}
+      ({{ 'bugün' if y.kalan_gun == 0 else (y.kalan_gun ~ ' gün sonra') }}) · {{ y.tur }}
+    </p>
+  {% else %}
+    <p class="soluk">Önümüzdeki 30 günde ödeme yok.</p>
+  {% endfor %}
+</div>
+
+<div class="tablo-kap">
+<table>
+  <tr><th>Ad</th><th class="sag">Tutar</th><th>Ayın günü</th><th>Sonraki</th><th>Durum</th><th></th></tr>
+  {% for o in odemeler %}
+  <tr>
+    <td>{{ o.ad }}</td>
+    <td class="sag">{{ o.tutar|tl }}</td>
+    <td>{{ o.ayin_gunu }}</td>
+    <td>{{ o.sonraki_tarih }}</td>
+    <td>{{ 'Aktif' if o.aktif else 'Pasif' }}</td>
+    <td class="islem">
+      <form method="post" action="{{ url_for('odemeler.durum', odeme_id=o.id) }}" class="satir-ici">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="link-dugme mavi">{{ 'Pasif yap' if o.aktif else 'Aktif yap' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('odemeler.sil', odeme_id=o.id) }}" class="satir-ici"
+            onsubmit="return confirm('Ödeme silinsin mi?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="link-dugme kirmizi">Sil</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="soluk">Henüz ödeme yok.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

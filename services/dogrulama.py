@@ -22,3 +22,13 @@ def gecerli_tarih(metin):
         return True
     except (ValueError, TypeError):
         return False
+
+
+_TR_HARITA = str.maketrans({"ı": "i", "ğ": "g", "ş": "s", "ç": "c", "ö": "o", "ü": "u"})
+
+
+def sadelestir(metin):
+    """Karşılaştırma için: küçük harf, Türkçe harfler ASCII'ye, fazla boşluk yok.
+    'MİGROS', 'Migros', 'migros' hepsi 'migros' olur."""
+    metin = (metin or "").replace("İ", "i").replace("I", "ı").lower().translate(_TR_HARITA)
+    return " ".join(metin.split())

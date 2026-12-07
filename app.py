@@ -4,9 +4,11 @@ from flask import Flask, g, render_template, session
 
 import config
 from database import veritabani_olustur
-from routes import admin, auth, hedefler, islemler, kategoriler, taksitler
+from routes import admin, analiz, auth, hedefler, islemler, kategoriler, odemeler, taksitler
 from security import csrf_kontrol, csrf_token, db_yolu
 from services import hedefler as hedef_servisi
+from services.analiz import ay_sonu_tahmini
+from services.hatirlatma import yaklasan_odemeler
 from services.hesaplar import ay_karsilastirma, limit_kontrol, saglik_skoru
 from services.kullanicilar import kullanici_getir
 
@@ -29,7 +31,7 @@ def uygulama_olustur(db_path=None):
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
     veritabani_olustur(app.config["DB_PATH"])
 
-    for modul in (auth, admin, islemler, kategoriler, hedefler, taksitler):
+    for modul in (auth, admin, islemler, kategoriler, hedefler, odemeler, taksitler, analiz):
         app.register_blueprint(modul.bp)
 
     app.jinja_env.globals["csrf_token"] = csrf_token
@@ -61,6 +63,8 @@ def uygulama_olustur(db_path=None):
             skor=saglik_skoru(karsilastirma["bu"]["gelir"], karsilastirma["bu"]["gider"]),
             uyarilar=limit_kontrol(kid, bugun.year, bugun.month, db_yolu()),
             hedefler=hedef_servisi.listele(kid, db_yolu())[:3],
+            yaklasan=yaklasan_odemeler(kid, 7, bugun, db_yolu()),
+            tahmin=ay_sonu_tahmini(kid, bugun.year, bugun.month, bugun, db_yolu()),
         )
 
     @app.errorhandler(400)

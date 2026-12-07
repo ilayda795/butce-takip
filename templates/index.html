@@ -12,6 +12,23 @@
   <p><a class="dugme" href="{{ url_for('islemler.yeni') }}">+ Yeni işlem</a></p>
 
   <div class="kutu genis">
+    <h2>Yaklaşan ödemeler (7 gün)</h2>
+    {% for y in yaklasan %}
+      <p class="mesaj {{ 'uyari' if y.kalan_gun <= 3 else 'basari' }}">
+        <strong>{{ y.ad }}</strong> · {{ y.tutar|tl }} · {{ y.tarih }}
+        ({{ 'bugün' if y.kalan_gun == 0 else (y.kalan_gun ~ ' gün sonra') }})</p>
+    {% else %}
+      <p class="soluk">Önümüzdeki 7 günde ödeme yok. <a href="{{ url_for('odemeler.liste') }}">Ödeme ekle</a></p>
+    {% endfor %}
+  </div>
+
+  <div class="kutu genis">
+    <h2>Ay sonu tahmini</h2>
+    <p>Bu hızla ay sonunda yaklaşık <strong>{{ tahmin.tahmini_gider|tl }}</strong> harcamış olacaksın.
+       <a href="{{ url_for('analiz.sayfa') }}">Ayrıntılar</a></p>
+  </div>
+
+  <div class="kutu genis">
     <h2>Geçen ayla karşılaştırma</h2>
     <p>Geçen ay gider: {{ k.once.gider|tl }}. Bu ay: {{ k.bu.gider|tl }}.</p>
     {% if k.gider_yuzde is none %}

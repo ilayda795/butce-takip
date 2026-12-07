@@ -14,6 +14,9 @@
         <a href="{{ url_for('islemler.liste') }}">İşlemler</a>
         <a href="{{ url_for('kategoriler.liste') }}">Kategoriler</a>
         <a href="{{ url_for('hedefler.liste') }}">Hedefler</a>
+        <a href="{{ url_for('odemeler.liste') }}">Ödemeler</a>
+        <a href="{{ url_for('taksitler.liste') }}">Taksitler</a>
+        <a href="{{ url_for('analiz.sayfa') }}">Analiz</a>
         {% if g.kullanici.rol == 'admin' %}
           <a href="{{ url_for('admin.kullanici_listesi') }}">Kullanıcılar</a>
         {% endif %}

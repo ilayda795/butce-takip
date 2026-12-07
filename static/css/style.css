@@ -49,3 +49,8 @@ select { display: block; width: 100%; padding: 9px; margin-top: 4px; border: 1px
 td.islem { white-space: nowrap; }
 td.islem a { margin-right: 10px; }
 .durum-hucre small { display: block; margin-top: 2px; }
+.link-dugme.mavi { color: #0b7a6f; }
+.kutu .link-dugme { color: inherit; }
+.kutu .link-dugme.kirmizi, td .link-dugme.kirmizi { color: #c0392b; }
+td .link-dugme { color: #222; }
+td .link-dugme.mavi { color: #0b7a6f; }

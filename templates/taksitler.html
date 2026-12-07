@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block baslik %}Taksitler{% endblock %}
+{% block icerik %}
+<h1>Borç ve taksitler</h1>
+
+<div class="kutu genis">
+  <h2>Yeni taksit</h2>
+  <form method="post" action="{{ url_for('taksitler.ekle') }}" class="yan-yana">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Ad <input name="ad" maxlength="50" required placeholder="örn. Telefon"></label>
+    <label>Toplam tutar <input name="toplam" inputmode="decimal" required placeholder="örn. 24000"></label>
+    <label>Taksit sayısı <input name="sayi" type="number" min="1" max="120" required></label>
+    <label>Ayın günü <input name="gun" type="number" min="1" max="31" required></label>
+    <label>İlk taksit ayı (tarih) <input name="baslangic" type="date" required></label>
+    <button type="submit" class="dugme">Ekle</button>
+  </form>
+</div>
+
+{% for t in taksitler %}
+<div class="kutu genis">
+  <h2>{{ t.ad }}{% if t.tamam %} <span class="gelir">(tamamlandı)</span>{% endif %}</h2>
+  <p>{{ t.taksit_sayisi }} taksit x {{ t.taksit_tutari|tl }} · Ödenen: {{ t.odenen_taksit }}/{{ t.taksit_sayisi }}
+     · Kalan borç: {{ t.kalan_tutar|tl }}
+     {% if t.sonraki_tarih %}· Sonraki taksit: {{ t.sonraki_tarih }}{% endif %}</p>
+  <div class="ilerleme"><span class="normal" style="width: {{ t.yuzde }}%"></span></div>
+  <div class="yan-yana ust-bosluk">
+    {% if not t.tamam %}
+    <form method="post" action="{{ url_for('taksitler.ode', taksit_id=t.id) }}" class="satir-ici">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="dugme kucuk-dugme">Bu taksiti ödedim</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{{ url_for('taksitler.sil', taksit_id=t.id) }}" class="satir-ici"
+          onsubmit="return confirm('Taksit silinsin mi?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="link-dugme kirmizi">Sil</button>
+    </form>
+  </div>
+</div>
+{% else %}
+<p class="soluk">Henüz taksit yok.</p>
+{% endfor %}
+{% endblock %}

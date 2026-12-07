@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block baslik %}Analiz{% endblock %}
+{% block icerik %}
+<h1>Harcama analizi</h1>
+<p class="soluk">{{ AYLAR[ay - 1] }} {{ yil }}</p>
+
+<div class="kutu genis">
+  <h2>Ay sonu tahmini</h2>
+  <p>Ayın {{ tahmin.gecen_gun }}. gününde {{ tahmin.gider|tl }} harcadın.
+     Bu hızla ay sonunda yaklaşık <strong>{{ tahmin.tahmini_gider|tl }}</strong> harcamış olacaksın.</p>
+  {% if tahmin.gelir > 0 %}
+    <p>Bu ayki gelirinle tahmini kalan:
+       <strong class="{{ 'gelir' if tahmin.tahmini_kalan >= 0 else 'gider' }}">{{ tahmin.tahmini_kalan|tl }}</strong></p>
+  {% endif %}
+  <p class="soluk">Hesap: şimdiye kadarki gider / geçen gün x ayın gün sayısı. Ayın başında tahmin daha az güvenilirdir.</p>
+</div>
+
+<div class="kutu genis">
+  <h2>Alışılmadık harcamalar</h2>
+  {% for a in anormaller %}
+    <p class="mesaj uyari">{{ a.tarih }} · {{ a.kategori }}{% if a.aciklama %} ({{ a.aciklama }}){% endif %}:
+       <strong>{{ a.tutar|tl }}</strong>. Bu kategorideki ortalama {{ a.ortalama|tl }}, uyarı eşiği {{ a.esik|tl }}.</p>
+  {% else %}
+    <p class="soluk">Bu ay alışılmadık bir harcama bulunmadı. (Bir kategoride en az 5 geçmiş harcama gerekir.)</p>
+  {% endfor %}
+</div>
+
+<div class="kutu genis">
+  <h2>Tespit edilen abonelikler</h2>
+  {% for s in abonelikler %}
+    <p><strong>{{ s.ad }}</strong> · aylık yaklaşık {{ s.aylik_tutar|tl }} · {{ s.ay_sayisi }} aydır tekrar ediyor (son: {{ s.son_tarih }})</p>
+  {% else %}
+    <p class="soluk">Abonelik bulunamadı. (Aynı açıklama ve benzer tutarla 3 ay üst üste gider girilmeli.)</p>
+  {% endfor %}
+</div>
+{% endblock %}
